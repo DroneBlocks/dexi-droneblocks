@@ -333,5 +333,6 @@ onBeforeUnmount(() => {
     subscription.unsubscribe()
   })
   topicSubscriptions.clear()
+  ros.close()
 })
 </script>
