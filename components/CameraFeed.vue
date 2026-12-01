@@ -59,7 +59,8 @@ export default {
   },
   mounted() {
     const { getROSURL } = useROS()
-    const ros = new ROSLIB.Ros({
+    // Kept on the instance so beforeUnmount can close it.
+    const ros = this.ros = new ROSLIB.Ros({
       url: getROSURL(),
     });
 
@@ -90,9 +91,16 @@ export default {
       this.imageData = url;
     });
   },
-  beforeDestroy() {
+  // Vue 3 never calls beforeDestroy, so the old hook left a 30 fps stream and its
+  // socket running after every visit to a camera page.
+  beforeUnmount() {
     if (this.imageTopic) {
       this.imageTopic.unsubscribe();
+      this.imageTopic = null;
+    }
+    if (this.ros) {
+      this.ros.close();
+      this.ros = null;
     }
     if (this.imageData && this.imageData.startsWith('blob:')) {
       URL.revokeObjectURL(this.imageData);

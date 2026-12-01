@@ -93,7 +93,7 @@
 <script setup>
 import ROSLIB from 'roslib';
 import { useROS } from '~/composables/useROS';
-import { ref, computed } from 'vue';
+import { ref, computed, onBeforeUnmount } from 'vue';
 import CameraFeed from '~/components/CameraFeed.vue';
 import ServoPanel from '~/components/ServoPanel.vue';
 import MainMenu from '~/components/MainMenu.vue';
@@ -168,6 +168,10 @@ const dexiLEDColors = {
 const ros = new ROSLIB.Ros({
   url: getROSURL()
 });
+
+// Close this component's rosbridge socket when it unmounts. Without this every
+// visit to the page leaves another open connection on the drone.
+onBeforeUnmount(() => ros.close());
 
 // Create LED service client
 const ledService = new ROSLIB.Service({

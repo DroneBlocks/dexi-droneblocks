@@ -24,7 +24,7 @@
 <script setup>
 import ROSLIB from 'roslib';
 import { useROS } from '~/composables/useROS';
-import { ref } from 'vue';
+import { ref, onBeforeUnmount } from 'vue';
 
 const { getROSURL } = useROS();
 
@@ -32,6 +32,10 @@ const { getROSURL } = useROS();
 const ros = new ROSLIB.Ros({
   url: getROSURL()
 });
+
+// Close this component's rosbridge socket when it unmounts. Without this every
+// visit to the page leaves another open connection on the drone.
+onBeforeUnmount(() => ros.close());
 
 // Create Servo service client
 const servoService = new ROSLIB.Service({
