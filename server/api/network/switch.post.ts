@@ -1,7 +1,8 @@
-import { exec } from "child_process";
+import { exec, execFile } from "child_process";
 import { promisify } from "util";
 
 const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 async function run(cmd: string): Promise<string> {
   try {
@@ -33,7 +34,7 @@ export default defineEventHandler(async (event) => {
   if (action === "wifi" && connection) {
     // Deactivate hotspot if active, connect to specified network
     await run("nmcli connection down dexi-hotspot 2>/dev/null || true");
-    await run(`nmcli connection up "${connection}"`);
+    await execFileAsync("nmcli", ["connection", "up", "id", String(connection)], { timeout: 15000 });
     // Give it a moment to get an IP
     await new Promise((r) => setTimeout(r, 2000));
     const ip = await run(
