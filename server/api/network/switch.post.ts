@@ -4,9 +4,13 @@ import { promisify } from "util";
 const execAsync = promisify(exec);
 const execFileAsync = promisify(execFile);
 
+// `nmcli connection up` waits for the link to come up; on a CM5 that takes ~14 s,
+// so a 15 s limit killed successful switches and reported them as failures.
+const NMCLI_TIMEOUT_MS = 45000;
+
 async function run(cmd: string): Promise<string> {
   try {
-    const { stdout } = await execAsync(cmd, { timeout: 15000 });
+    const { stdout } = await execAsync(cmd, { timeout: NMCLI_TIMEOUT_MS });
     return stdout.trim();
   } catch (e: any) {
     throw new Error(e.stderr || e.message);
@@ -34,7 +38,7 @@ export default defineEventHandler(async (event) => {
   if (action === "wifi" && connection) {
     // Deactivate hotspot if active, connect to specified network
     await run("nmcli connection down dexi-hotspot 2>/dev/null || true");
-    await execFileAsync("nmcli", ["connection", "up", "id", String(connection)], { timeout: 15000 });
+    await execFileAsync("nmcli", ["connection", "up", "id", String(connection)], { timeout: NMCLI_TIMEOUT_MS });
     // Give it a moment to get an IP
     await new Promise((r) => setTimeout(r, 2000));
     const ip = await run(
